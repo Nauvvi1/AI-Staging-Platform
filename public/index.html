@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Staging Prototype</title>
+</head>
+<body>
+  <h3>AI Staging Prototype</h3>
+
+  <form id="form">
+    <div>
+      <label>Фото:</label><br />
+      <input name="image" type="file" accept="image/*" required />
+    </div>
+    <br />
+
+    <div>
+      <label>Направление:</label><br />
+      <select name="category" id="category">
+        <option value="virtual">AI Virtual Staging</option>
+        <option value="plant">AI Plant Staging</option>
+        <option value="exterior">AI Exterior Staging</option>
+      </select>
+    </div>
+    <br />
+
+    <div>
+      <label>Стиль:</label><br />
+      <select name="style" id="style"></select>
+    </div>
+    <br />
+
+    <div>
+      <label>Качество:</label><br />
+      <select name="quality">
+        <option value="low">low — дешевый тест</option>
+        <option value="medium">medium — нормальная проверка</option>
+        <option value="high">high — дорого, финальное качество</option>
+      </select>
+    </div>
+    <br />
+
+    <div>
+      <label>Простой запрос:</label><br />
+      <input name="prompt" style="width: 420px" placeholder="Например: сделай красиво и современно" />
+    </div>
+    <br />
+
+    <button type="submit">Generate</button>
+  </form>
+
+  <p id="status"></p>
+
+  <div id="meta" style="display:none">
+    <p><b>Модель:</b> <span id="model"></span></p>
+    <p><b>Качество:</b> <span id="quality"></span></p>
+    <p><b>Примерная цена output:</b> $<span id="cost"></span></p>
+    <p><b>Время:</b> <span id="time"></span> сек.</p>
+    <p><b>Внутренний prompt:</b></p>
+    <pre id="enhanced" style="white-space: pre-wrap; max-width: 900px"></pre>
+  </div>
+
+  <div>
+    <img id="result" style="max-width: 900px; width: 100%; display:none" />
+  </div>
+
+  <script>
+    const styles = {
+      virtual: ['Modern', 'Minimalist', 'Scandinavian', 'Luxury', 'Cozy', 'Classic', 'Japandi', 'Loft'],
+      plant: ['Modern Garden', 'Green Lawn', 'Flower Garden', 'Minimal Landscape', 'Luxury Backyard', 'Mediterranean', 'Tropical', 'Family Yard'],
+      exterior: ['Modern Facade', 'Minimalist House', 'Luxury Exterior', 'Scandinavian House', 'Classic Renovation', 'Dark Roof', 'Wooden Facade', 'Second Floor Concept']
+    };
+
+    const category = document.getElementById('category');
+    const style = document.getElementById('style');
+
+    function fillStyles() {
+      style.innerHTML = styles[category.value].map(s => `<option value="${s}">${s}</option>`).join('');
+    }
+    category.addEventListener('change', fillStyles);
+    fillStyles();
+
+    document.getElementById('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      document.getElementById('status').textContent = 'Generating...';
+      document.getElementById('result').style.display = 'none';
+      document.getElementById('meta').style.display = 'none';
+
+      try {
+        const response = await fetch('/api/generate', {
+          method: 'POST',
+          body: new FormData(e.target)
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Generation failed');
+
+        document.getElementById('status').textContent = 'Done';
+        document.getElementById('model').textContent = data.model;
+        document.getElementById('quality').textContent = data.quality;
+        document.getElementById('cost').textContent = data.estimatedOutputCostUsd ?? 'unknown';
+        document.getElementById('time').textContent = (data.ms / 1000).toFixed(1);
+        document.getElementById('enhanced').textContent = data.enhancedPrompt;
+        document.getElementById('meta').style.display = 'block';
+
+        const img = document.getElementById('result');
+        img.src = data.image;
+        img.style.display = 'block';
+      } catch (err) {
+        document.getElementById('status').textContent = err.message;
+      }
+    });
+  </script>
+</body>
+</html>
