@@ -11,7 +11,7 @@
   <form id="form">
     <div>
       <label>Фото:</label><br />
-      <input name="image" type="file" accept="image/*" required />
+      <input name="image" id="mainImage" type="file" accept="image/*" required />
     </div>
     <br />
 
@@ -33,9 +33,9 @@
 
     <div>
       <label>Качество:</label><br />
-      <select name="quality">
+      <select name="quality" id="quality">
         <option value="low">low — дешевый тест</option>
-        <option value="medium">medium — нормальная проверка</option>
+        <option value="medium" selected>medium — нормальная проверка</option>
         <option value="high">high — дорого, финальное качество</option>
       </select>
     </div>
@@ -43,9 +43,79 @@
 
     <div>
       <label>Простой запрос:</label><br />
-      <input name="prompt" style="width: 420px" placeholder="Например: сделай красиво и современно" />
+      <input name="prompt" id="prompt" style="width: 520px" placeholder="Например: сделай современную гостиную" />
     </div>
     <br />
+
+    <fieldset style="max-width: 760px">
+      <legend>Что хотим получить от модели</legend>
+
+      <label><input type="checkbox" name="implementationPlan" id="implementationPlan"> План: что реально сделать, чтобы получить такой результат</label><br />
+      <label><input type="checkbox" name="shoppingList" id="shoppingList"> Где/что купить по городу</label><br />
+      <label><input type="checkbox" name="productLinksEnabled" id="productLinksEnabled"> Учесть ссылки на конкретные товары</label><br />
+      <label><input type="checkbox" name="referenceImagesEnabled" id="referenceImagesEnabled"> Учесть фото товаров/референсов</label><br />
+      <label><input type="checkbox" name="promptBuilderEnabled" id="promptBuilderEnabled"> Конструктор промпта</label><br />
+      <label><input type="checkbox" name="doNotChangeEnabled" id="doNotChangeEnabled"> Что не менять</label><br />
+      <label><input type="checkbox" name="targetAreaEnabled" id="targetAreaEnabled"> Изменить только указанную зону</label><br />
+      <label><input type="checkbox" name="beforeAfter" id="beforeAfter"> Показать Before / After</label><br />
+      <label><input type="checkbox" name="multiVariants" id="multiVariants"> Сгенерировать 3 варианта</label><br />
+      <label><input type="checkbox" name="explanation" id="explanation"> Почему ИИ сделал именно так</label><br />
+      <label><input type="checkbox" name="budgetEnabled" id="budgetEnabled"> Учесть бюджет</label><br />
+      <label><input type="checkbox" name="feasibility" id="feasibility"> Оценить реализуемость</label><br />
+    </fieldset>
+    <br />
+
+    <div id="shoppingFields" style="display:none">
+      <label>Город / регион:</label><br />
+      <input name="city" id="city" style="width: 420px" placeholder="Например: Tenerife, Adeje" />
+      <br /><br />
+    </div>
+
+    <div id="productLinksFields" style="display:none">
+      <label>Ссылки на товары:</label><br />
+      <div id="productLinksList"></div>
+      <button type="button" id="addProductLink">+ Добавить ссылку</button>
+      <br /><br />
+    </div>
+
+    <div id="referenceImagesFields" style="display:none">
+      <label>Фото товаров / референсов:</label><br />
+      <input name="referenceImages" id="referenceImages" type="file" accept="image/*" multiple />
+      <br /><br />
+    </div>
+
+    <div id="promptBuilderFields" style="display:none">
+      <label>Настроение:</label><br />
+      <input name="mood" id="mood" style="width: 420px" placeholder="Например: bright, cozy, premium" /><br />
+      <label>Цвета:</label><br />
+      <input name="colors" id="colors" style="width: 420px" placeholder="Например: beige, white, wood, black accents" /><br />
+      <label>Материалы:</label><br />
+      <input name="materials" id="materials" style="width: 420px" placeholder="Например: wood, stone, linen, warm light" />
+      <br /><br />
+    </div>
+
+    <div id="doNotChangeFields" style="display:none">
+      <label>Что не менять:</label><br />
+      <textarea name="doNotChange" id="doNotChange" rows="3" style="width: 520px" placeholder="Например: окна, лестницу, кухню, форму участка"></textarea>
+      <br /><br />
+    </div>
+
+    <div id="targetAreaFields" style="display:none">
+      <label>Изменить только:</label><br />
+      <input name="targetArea" id="targetArea" style="width: 520px" placeholder="Например: только зону гостиной / только двор справа" />
+      <br /><br />
+    </div>
+
+    <div id="budgetFields" style="display:none">
+      <label>Бюджет:</label><br />
+      <input name="budget" id="budget" style="width: 420px" placeholder="Например: 5000 EUR" />
+      <br /><br />
+    </div>
+
+    <div id="estimateBox" style="border: 1px solid #aaa; padding: 10px; max-width: 760px; margin-bottom: 12px">
+      <b>Примерный расход:</b>
+      <div id="estimateText">—</div>
+    </div>
 
     <button type="submit">Generate</button>
   </form>
@@ -54,16 +124,37 @@
 
   <div id="meta" style="display:none">
     <p><b>Модель:</b> <span id="model"></span></p>
-    <p><b>Качество:</b> <span id="quality"></span></p>
-    <p><b>Примерная цена output:</b> $<span id="cost"></span></p>
+    <p><b>Текстовая модель:</b> <span id="textModel"></span></p>
+    <p><b>Качество:</b> <span id="qualityOut"></span></p>
+    <p><b>Примерный итог:</b> $<span id="totalCost"></span></p>
+    <p><b>Output:</b> $<span id="outputCost"></span></p>
+    <p><b>Input фото:</b> ~$<span id="inputImageCost"></span></p>
+    <p><b>Текстовый анализ:</b> ~$<span id="analysisCost"></span></p>
     <p><b>Время:</b> <span id="time"></span> сек.</p>
     <p><b>Внутренний prompt:</b></p>
     <pre id="enhanced" style="white-space: pre-wrap; max-width: 900px"></pre>
   </div>
 
-  <div>
-    <img id="result" style="max-width: 900px; width: 100%; display:none" />
+  <div id="analysisBlock" style="display:none; max-width: 900px">
+    <h4>Ответ модели по выбранным галочкам</h4>
+    <pre id="analysisText" style="white-space: pre-wrap"></pre>
   </div>
+
+  <div id="beforeAfterBlock" style="display:none">
+    <h4>Before / After</h4>
+    <div style="display:flex; gap: 10px; flex-wrap: wrap">
+      <div>
+        <p>Before</p>
+        <img id="beforeImg" style="max-width: 440px; width: 100%" />
+      </div>
+      <div>
+        <p>After</p>
+        <img id="afterImg" style="max-width: 440px; width: 100%" />
+      </div>
+    </div>
+  </div>
+
+  <div id="results"></div>
 
   <script>
     const styles = {
@@ -74,18 +165,99 @@
 
     const category = document.getElementById('category');
     const style = document.getElementById('style');
+    const form = document.getElementById('form');
 
     function fillStyles() {
       style.innerHTML = styles[category.value].map(s => `<option value="${s}">${s}</option>`).join('');
+      updateEstimate();
     }
     category.addEventListener('change', fillStyles);
     fillStyles();
 
-    document.getElementById('form').addEventListener('submit', async (e) => {
+    function toggle(id, blockId) {
+      const checkbox = document.getElementById(id);
+      const block = document.getElementById(blockId);
+      checkbox.addEventListener('change', () => {
+        block.style.display = checkbox.checked ? 'block' : 'none';
+        updateEstimate();
+      });
+    }
+
+    toggle('productLinksEnabled', 'productLinksFields');
+    toggle('referenceImagesEnabled', 'referenceImagesFields');
+    toggle('promptBuilderEnabled', 'promptBuilderFields');
+    toggle('doNotChangeEnabled', 'doNotChangeFields');
+    toggle('targetAreaEnabled', 'targetAreaFields');
+    toggle('budgetEnabled', 'budgetFields');
+
+    function updateShoppingFields() {
+      const show = document.getElementById('shoppingList').checked;
+      document.getElementById('shoppingFields').style.display = show ? 'block' : 'none';
+      updateEstimate();
+    }
+    document.getElementById('shoppingList').addEventListener('change', updateShoppingFields);
+
+    function addProductLink() {
+      const wrap = document.createElement('div');
+      wrap.style.marginBottom = '8px';
+      wrap.innerHTML = `
+        <input name="productLinks" style="width: 420px" placeholder="https://..." />
+        <input name="productNotes" style="width: 260px" placeholder="что это: диван, стол, светильник" />
+        <button type="button">x</button>
+      `;
+      wrap.querySelector('button').onclick = () => { wrap.remove(); updateEstimate(); };
+      wrap.querySelectorAll('input').forEach(i => i.addEventListener('input', updateEstimate));
+      document.getElementById('productLinksList').appendChild(wrap);
+      updateEstimate();
+    }
+    document.getElementById('addProductLink').addEventListener('click', addProductLink);
+    addProductLink();
+
+    async function updateEstimate() {
+      try {
+        const fd = new FormData(form);
+        const body = Object.fromEntries(fd.entries());
+        body.referenceCount = document.getElementById('referenceImages').files.length;
+        // Object.fromEntries loses repeated productLinks/productNotes, so restore them.
+        body.productLinks = fd.getAll('productLinks');
+        body.productNotes = fd.getAll('productNotes');
+        ['implementationPlan','shoppingList','productLinksEnabled','referenceImagesEnabled','promptBuilderEnabled','doNotChangeEnabled','targetAreaEnabled','beforeAfter','multiVariants','explanation','budgetEnabled','feasibility'].forEach(id => {
+          body[id] = document.getElementById(id).checked ? 'true' : '';
+        });
+
+        const response = await fetch('/api/estimate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await response.json();
+        const e = data.estimate;
+        document.getElementById('estimateText').innerHTML = `
+          model: ${data.model}, quality: ${data.quality}, variants: ${data.options.variants}<br>
+          output: $${e.outputTotalUsd == null ? 'unknown' : e.outputTotalUsd.toFixed(4)}<br>
+          input photo/reference: ~$${e.approxInputImageUsd.toFixed(4)}<br>
+          text analysis: ~$${e.approxTextAnalysisUsd.toFixed(4)}<br>
+          <b>total: ~$${e.approxTotalUsd == null ? 'unknown' : e.approxTotalUsd.toFixed(4)}</b><br>
+          <small>${e.note}</small>
+        `;
+      } catch (err) {
+        document.getElementById('estimateText').textContent = 'Не удалось посчитать estimate';
+      }
+    }
+
+    form.querySelectorAll('input, select, textarea').forEach(el => {
+      el.addEventListener('change', updateEstimate);
+      el.addEventListener('input', updateEstimate);
+    });
+    updateEstimate();
+
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       document.getElementById('status').textContent = 'Generating...';
-      document.getElementById('result').style.display = 'none';
       document.getElementById('meta').style.display = 'none';
+      document.getElementById('analysisBlock').style.display = 'none';
+      document.getElementById('beforeAfterBlock').style.display = 'none';
+      document.getElementById('results').innerHTML = '';
 
       try {
         const response = await fetch('/api/generate', {
@@ -97,15 +269,33 @@
 
         document.getElementById('status').textContent = 'Done';
         document.getElementById('model').textContent = data.model;
-        document.getElementById('quality').textContent = data.quality;
-        document.getElementById('cost').textContent = data.estimatedOutputCostUsd ?? 'unknown';
+        document.getElementById('textModel').textContent = data.textModel;
+        document.getElementById('qualityOut').textContent = data.quality;
+        document.getElementById('totalCost').textContent = data.estimate.approxTotalUsd == null ? 'unknown' : data.estimate.approxTotalUsd.toFixed(4);
+        document.getElementById('outputCost').textContent = data.estimate.outputTotalUsd == null ? 'unknown' : data.estimate.outputTotalUsd.toFixed(4);
+        document.getElementById('inputImageCost').textContent = data.estimate.approxInputImageUsd.toFixed(4);
+        document.getElementById('analysisCost').textContent = data.estimate.approxTextAnalysisUsd.toFixed(4);
         document.getElementById('time').textContent = (data.ms / 1000).toFixed(1);
         document.getElementById('enhanced').textContent = data.enhancedPrompt;
         document.getElementById('meta').style.display = 'block';
 
-        const img = document.getElementById('result');
-        img.src = data.image;
-        img.style.display = 'block';
+        if (data.analysis) {
+          document.getElementById('analysisText').textContent = data.analysis;
+          document.getElementById('analysisBlock').style.display = 'block';
+        }
+
+        if (data.originalPreview && data.images[0]) {
+          document.getElementById('beforeImg').src = data.originalPreview;
+          document.getElementById('afterImg').src = data.images[0];
+          document.getElementById('beforeAfterBlock').style.display = 'block';
+        }
+
+        const results = document.getElementById('results');
+        data.images.forEach((src, index) => {
+          const box = document.createElement('div');
+          box.innerHTML = `<h4>Result ${index + 1}</h4><img style="max-width: 900px; width: 100%" src="${src}" />`;
+          results.appendChild(box);
+        });
       } catch (err) {
         document.getElementById('status').textContent = err.message;
       }
